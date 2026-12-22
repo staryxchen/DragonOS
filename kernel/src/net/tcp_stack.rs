@@ -485,8 +485,19 @@ impl TcpStack {
         }
     }
 
-    pub fn register_tcp_listener(&self, id: u64, domain: TcpBindDomain, port: u16, device: u32) {
-        self.listeners.register(id, domain, port, device);
+    pub fn register_tcp_listener(
+        &self,
+        id: u64,
+        domain: TcpBindDomain,
+        port: u16,
+        device: u32,
+        socket: Weak<dyn InetSocket>,
+    ) {
+        self.listeners.register(id, domain, port, device, socket);
+    }
+
+    pub fn update_tcp_listener_device(&self, id: u64, device: u32) {
+        self.listeners.update_device(id, device);
     }
 
     pub fn unregister_tcp_listener(&self, id: u64) {
@@ -614,8 +625,9 @@ impl TcpStack {
                 // but before this SYN is matched. Refill is task-context
                 // TryOnly and takes no reclaim/OOM path; all preparation
                 // and retirement remain outside inner/SocketSet/FIB locks.
-                self.bounds
-                    .for_each(|socket| socket.prepare_tcp_syn(local, device));
+                self.listeners.for_each_matching(local, device, |socket| {
+                    socket.prepare_tcp_syn(local, device);
+                });
             }
             let router = namespace.router();
             let mut routes = crate::net::route::lock_output_routes(router, namespace.device_list());

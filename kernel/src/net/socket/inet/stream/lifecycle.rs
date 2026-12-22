@@ -431,13 +431,15 @@ impl TcpSocket {
                             // for smoltcp's unmatched-SYN fallback.
                             //
                             let port = listening.get_name().port;
+                            let (slot, socket) = reserved.take().expect("prepared listener slot");
+                            let socket: Arc<dyn InetSocket> = socket;
                             stack.register_tcp_listener(
                                 listening.reservation.as_ref().unwrap().id,
                                 listening.domain,
                                 port,
                                 self.device_binding.ifindex() as u32,
+                                Arc::downgrade(&socket),
                             );
-                            let (slot, socket) = reserved.take().expect("prepared listener slot");
                             published = slot.publish(socket).is_some();
                             (inner::Inner::Listening(listening), None)
                         }
