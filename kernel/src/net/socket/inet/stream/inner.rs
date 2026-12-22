@@ -1159,12 +1159,8 @@ impl Listening {
                     .set_listen_bound_device(device);
             }
             if let Some(reservation) = &self.reservation {
-                self.stack.register_tcp_listener(
-                    reservation.id,
-                    self.domain,
-                    self.local.port,
-                    device.map_or(0, NonZeroU32::get),
-                );
+                self.stack
+                    .update_tcp_listener_device(reservation.id, device.map_or(0, NonZeroU32::get));
             }
         }
     }
